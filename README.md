@@ -119,7 +119,7 @@
 
 前置要求：安装 Docker 与 Docker Compose。
 
-### 方式 A：脚本一键（最省事）
+### 方式 A：脚本一键
 
 Windows PowerShell：
 
