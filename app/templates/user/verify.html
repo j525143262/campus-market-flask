@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}实名认证 - 校园二手交易平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-shield-check"></i> 实名认证</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>为什么要实名认证？</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>提高账号可信度，获得更多交易机会</li>
+                            <li>享受更高的交易限额</li>
+                            <li>保障您的交易安全</li>
+                        </ul>
+                    </div>
+
+                    <form method="post" enctype="multipart/form-data">
+                        {{ form.hidden_tag() }}
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.real_name.label.text }} <span class="text-danger">*</span></label>
+                            {{ form.real_name(class="form-control", placeholder="请输入身份证上的姓名") }}
+                            {% if form.real_name.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.real_name.errors %}{{ error }}{% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.id_card.label.text }} <span class="text-danger">*</span></label>
+                            {{ form.id_card(class="form-control", placeholder="请输入18位身份证号", maxlength="18") }}
+                            {% if form.id_card.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.id_card.errors %}{{ error }}{% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.id_card_front.label.text }} <span class="text-danger">*</span></label>
+                                <div class="upload-area" onclick="document.getElementById('id_card_front').click()">
+                                    <img id="front-preview" src="/static/images/id_card_front.svg" alt="身份证正面">
+                                    <p class="text-muted mt-2 mb-0">点击上传正面照</p>
+                                </div>
+                                {{ form.id_card_front(class="d-none", id="id_card_front", onchange="previewImage(this, 'front-preview')") }}
+                                {% if form.id_card_front.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.id_card_front.errors %}{{ error }}{% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.id_card_back.label.text }} <span class="text-danger">*</span></label>
+                                <div class="upload-area" onclick="document.getElementById('id_card_back').click()">
+                                    <img id="back-preview" src="/static/images/id_card_back.svg" alt="身份证背面">
+                                    <p class="text-muted mt-2 mb-0">点击上传背面照</p>
+                                </div>
+                                {{ form.id_card_back(class="d-none", id="id_card_back", onchange="previewImage(this, 'back-preview')") }}
+                                {% if form.id_card_back.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.id_card_back.errors %}{{ error }}{% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <strong>温馨提示：</strong>
+                            <ul class="mb-0 mt-2 small">
+                                <li>请确保照片清晰可辨认</li>
+                                <li>请勿遮挡身份证上的任何信息</li>
+                                <li>您的信息将严格保密，仅用于身份核验</li>
+                            </ul>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-shield-check"></i> 提交认证
+                            </button>
+                            <a href="{{ url_for('user.profile') }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> 返回个人中心
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .upload-area {
+        border: 2px dashed #dee2e6;
+        border-radius: 8px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .upload-area:hover {
+        border-color: #0d6efd;
+        background-color: #f8f9fa;
+    }
+    .upload-area img {
+        max-width: 100%;
+        max-height: 120px;
+        object-fit: contain;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewImage(input, previewId) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById(previewId).src = e.target.result;
+        }
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,733 @@
+/* 自定义样式 */
+
+/* 全局 */
+html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: #f8f9fa;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+main {
+    flex: 1;
+}
+
+/* 导航栏 */
+.navbar-brand {
+    font-size: 1.25rem;
+}
+
+/* 商品卡片 */
+.product-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: none;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.product-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.card-img-wrapper {
+    position: relative;
+    padding-top: 100%;
+    overflow: hidden;
+    background-color: #f8f9fa;
+}
+
+.card-img-wrapper img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.sold-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sold-overlay span {
+    color: white;
+    font-size: 1.25rem;
+    font-weight: bold;
+}
+
+/* 分类卡片 */
+.category-card {
+    transition: transform 0.2s, border-color 0.2s;
+    border: 2px solid transparent;
+}
+
+.category-card:hover {
+    transform: translateY(-3px);
+    border-color: #0d6efd;
+}
+
+/* 表单 */
+.form-control:focus,
+.form-select:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+}
+
+/* 按钮 */
+.btn {
+    border-radius: 8px;
+}
+
+/* 卡片 */
+.card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.card-header {
+    background-color: white;
+    border-bottom: 1px solid #e9ecef;
+}
+
+/* 分页 */
+.pagination .page-link {
+    border-radius: 8px;
+    margin: 0 2px;
+    border: none;
+}
+
+.pagination .page-item.active .page-link {
+    background-color: #0d6efd;
+}
+
+/* 徽章 */
+.badge {
+    font-weight: 500;
+}
+
+/* 头像 */
+.rounded-circle {
+    object-fit: cover;
+}
+
+/* =====================================================
+   移动端响应式设计
+   ===================================================== */
+
+/* 小屏幕手机 (< 576px) */
+@media (max-width: 575.98px) {
+    /* 导航栏 */
+    .navbar-brand {
+        font-size: 1rem;
+    }
+
+    .navbar .input-group {
+        margin: 0.5rem 0;
+    }
+
+    .navbar .form-control {
+        font-size: 0.9rem;
+    }
+
+    /* 容器 */
+    .container {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    /* Banner */
+    .bg-primary.p-5 {
+        padding: 1.5rem !important;
+    }
+
+    .bg-primary .display-5 {
+        font-size: 1.5rem;
+    }
+
+    .bg-primary .lead {
+        font-size: 0.9rem;
+    }
+
+    .bg-primary .btn-lg {
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+    }
+
+    /* 商品卡片 */
+    .product-card .card-body {
+        padding: 0.75rem;
+    }
+
+    .product-card .card-title {
+        font-size: 0.85rem;
+        line-height: 1.3;
+    }
+
+    .product-card .text-danger {
+        font-size: 1rem;
+    }
+
+    .product-card .text-muted {
+        font-size: 0.7rem;
+    }
+
+    /* 分类卡片 */
+    .category-card .card-body {
+        padding: 0.75rem;
+    }
+
+    .category-card .fs-2 {
+        font-size: 1.5rem !important;
+    }
+
+    .category-card .card-text {
+        font-size: 0.8rem;
+    }
+
+    /* 商品详情页 */
+    .carousel-inner img {
+        max-height: 280px !important;
+    }
+
+    /* 表格 */
+    .table td {
+        padding: 0.5rem 0.25rem;
+        font-size: 0.9rem;
+    }
+
+    /* 按钮 */
+    .btn-lg {
+        padding: 0.6rem 1rem;
+        font-size: 0.95rem;
+    }
+
+    .d-grid .btn {
+        padding: 0.75rem;
+    }
+
+    /* 表单 */
+    .form-control, .form-select {
+        font-size: 16px; /* 防止iOS缩放 */
+        padding: 0.6rem 0.75rem;
+    }
+
+    /* 卡片 */
+    .card {
+        border-radius: 8px;
+    }
+
+    .card-header {
+        padding: 0.75rem;
+    }
+
+    .card-body {
+        padding: 1rem;
+    }
+
+    /* 聊天界面 */
+    .chat-container {
+        height: calc(100vh - 280px) !important;
+    }
+
+    .message-bubble {
+        max-width: 85%;
+        padding: 8px 12px;
+        font-size: 0.9rem;
+    }
+
+    /* 用户资料侧边栏 */
+    .col-md-3 .card {
+        margin-bottom: 1rem;
+    }
+
+    .list-group-item {
+        padding: 0.6rem 0.75rem;
+        font-size: 0.9rem;
+    }
+
+    /* 页脚 */
+    footer {
+        font-size: 0.85rem;
+    }
+
+    footer h5 {
+        font-size: 1rem;
+    }
+
+    /* 分页 */
+    .pagination {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .pagination .page-link {
+        padding: 0.4rem 0.6rem;
+        font-size: 0.85rem;
+    }
+
+    /* 模态框 */
+    .modal-dialog {
+        margin: 0.5rem;
+    }
+
+    /* Alert */
+    .alert {
+        padding: 0.75rem;
+        font-size: 0.9rem;
+    }
+
+    /* 标题 */
+    h4 {
+        font-size: 1.1rem;
+    }
+
+    h5 {
+        font-size: 1rem;
+    }
+
+    /* 面包屑 */
+    .breadcrumb {
+        font-size: 0.8rem;
+    }
+}
+
+/* 中等屏幕 (576px - 768px) */
+@media (min-width: 576px) and (max-width: 767.98px) {
+    .navbar-brand {
+        font-size: 1.1rem;
+    }
+
+    .bg-primary .display-5 {
+        font-size: 1.75rem;
+    }
+
+    .product-card .card-title {
+        font-size: 0.9rem;
+    }
+
+    .chat-container {
+        height: 450px !important;
+    }
+}
+
+/* 平板设备 (768px - 992px) */
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .navbar .input-group {
+        max-width: 300px;
+    }
+
+    .chat-container {
+        height: 480px !important;
+    }
+}
+
+/* 触摸设备优化 */
+@media (hover: none) and (pointer: coarse) {
+    /* 增大可点击区域 */
+    .nav-link {
+        padding: 0.75rem 1rem;
+    }
+
+    .dropdown-item {
+        padding: 0.75rem 1rem;
+    }
+
+    .btn {
+        min-height: 44px;
+    }
+
+    .list-group-item a {
+        display: block;
+        padding: 0.5rem 0;
+    }
+
+    /* 禁用卡片悬停效果 */
+    .product-card:hover {
+        transform: none;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    .category-card:hover {
+        transform: none;
+    }
+
+    /* 添加点击反馈 */
+    .product-card:active,
+    .category-card:active {
+        transform: scale(0.98);
+        opacity: 0.9;
+    }
+}
+
+/* 横屏手机 */
+@media (max-height: 500px) and (orientation: landscape) {
+    .chat-container {
+        height: 200px !important;
+    }
+
+    .bg-primary.p-5 {
+        padding: 1rem !important;
+    }
+}
+
+/* 高DPI屏幕 */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+    .product-card,
+    .category-card,
+    .card {
+        box-shadow: 0 1px 5px rgba(0, 0, 0, 0.08);
+    }
+}
+
+/* =====================================================
+   移动端底部导航栏
+   ===================================================== */
+.mobile-nav {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    border-top: 1px solid #e9ecef;
+    z-index: 1030;
+    padding: 0.5rem 0;
+    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0));
+}
+
+.mobile-nav-items {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mobile-nav-item {
+    flex: 1;
+    text-align: center;
+}
+
+.mobile-nav-item a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #6c757d;
+    text-decoration: none;
+    font-size: 0.7rem;
+    padding: 0.25rem;
+    transition: color 0.2s;
+}
+
+.mobile-nav-item a:hover,
+.mobile-nav-item a.active {
+    color: #0d6efd;
+}
+
+.mobile-nav-item i {
+    font-size: 1.25rem;
+    margin-bottom: 0.15rem;
+}
+
+.mobile-nav-item .badge {
+    position: absolute;
+    top: -5px;
+    right: 50%;
+    transform: translateX(100%);
+    font-size: 0.6rem;
+    padding: 0.15rem 0.35rem;
+}
+
+.mobile-nav-item .nav-icon-wrapper {
+    position: relative;
+    display: inline-block;
+}
+
+@media (max-width: 767.98px) {
+    .mobile-nav {
+        display: block;
+    }
+
+    /* 为底部导航留出空间 */
+    body {
+        padding-bottom: 70px;
+    }
+
+    /* 隐藏桌面端底部的一些元素 */
+    footer {
+        margin-bottom: 60px;
+    }
+}
+
+/* 发布按钮特殊样式 */
+.mobile-nav-item.publish-btn a {
+    background: #0d6efd;
+    color: white;
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    margin-top: -25px;
+    box-shadow: 0 2px 10px rgba(13, 110, 253, 0.4);
+    justify-content: center;
+}
+
+.mobile-nav-item.publish-btn i {
+    font-size: 1.5rem;
+    margin-bottom: 0;
+}
+
+.mobile-nav-item.publish-btn span {
+    display: none;
+}
+
+/* =====================================================
+   图片上传区域样式
+   ===================================================== */
+.upload-area {
+    border: 2px dashed #dee2e6;
+    border-radius: 12px;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background-color: #f8f9fa;
+}
+
+.upload-area:hover {
+    border-color: #0d6efd;
+    background-color: #e7f1ff;
+}
+
+.upload-area.dragover {
+    border-color: #0d6efd;
+    background-color: #e7f1ff;
+    transform: scale(1.02);
+}
+
+.upload-area img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+.upload-area i {
+    font-size: 3rem;
+    color: #6c757d;
+}
+
+.upload-area p {
+    margin-top: 1rem;
+    color: #6c757d;
+}
+
+@media (max-width: 575.98px) {
+    .upload-area {
+        padding: 1.5rem;
+    }
+
+    .upload-area i {
+        font-size: 2.5rem;
+    }
+
+    .upload-area p {
+        font-size: 0.9rem;
+    }
+
+    /* 身份证上传区域在移动端横向排列 */
+    .id-card-uploads {
+        flex-direction: column;
+    }
+
+    .id-card-uploads > div {
+        margin-bottom: 1rem;
+    }
+}
+
+/* =====================================================
+   移动端表单优化
+   ===================================================== */
+@media (max-width: 575.98px) {
+    /* 表单标签 */
+    .form-label {
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+
+    /* 错误提示 */
+    .invalid-feedback {
+        font-size: 0.8rem;
+    }
+
+    /* 帮助文字 */
+    .form-text {
+        font-size: 0.75rem;
+    }
+
+    /* 复选框和单选框 */
+    .form-check {
+        padding-left: 1.75rem;
+    }
+
+    .form-check-input {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    /* 文件输入 */
+    .form-control[type="file"] {
+        padding: 0.5rem;
+    }
+
+    /* 下拉选择 */
+    .form-select {
+        background-position: right 0.5rem center;
+    }
+}
+
+/* =====================================================
+   移动端搜索优化
+   ===================================================== */
+@media (max-width: 767.98px) {
+    .navbar .input-group {
+        width: 100%;
+        margin: 0.75rem 0;
+    }
+
+    /* 筛选区域 */
+    .filter-section {
+        padding: 1rem;
+    }
+
+    .filter-section .btn-group {
+        flex-wrap: wrap;
+    }
+
+    .filter-section .btn {
+        margin-bottom: 0.5rem;
+    }
+}
+
+/* =====================================================
+   移动端私信列表优化
+   ===================================================== */
+@media (max-width: 575.98px) {
+    .conversation-item {
+        padding: 0.75rem;
+    }
+
+    .conversation-item img {
+        width: 45px;
+        height: 45px;
+    }
+
+    .conversation-item .message-preview {
+        font-size: 0.85rem;
+    }
+
+    .conversation-item .time {
+        font-size: 0.7rem;
+    }
+}
+
+/* =====================================================
+   移动端订单列表优化
+   ===================================================== */
+@media (max-width: 575.98px) {
+    .order-card {
+        font-size: 0.9rem;
+    }
+
+    .order-card .order-header {
+        flex-direction: column;
+        align-items: flex-start !important;
+    }
+
+    .order-card .order-status {
+        margin-top: 0.5rem;
+    }
+
+    .order-card .product-info {
+        flex-direction: column;
+    }
+
+    .order-card .product-info img {
+        margin-bottom: 0.75rem;
+    }
+}
+
+/* 消息气泡动画 */
+.message-bubble {
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* 加载动画 */
+.loading {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid #0d6efd;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* 错误页面 */
+.error-page {
+    min-height: 60vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.error-page h1 {
+    font-size: 8rem;
+    font-weight: bold;
+    color: #dee2e6;
+}
+
+/* 空状态 */
+.empty-state {
+    padding: 3rem;
+    text-align: center;
+    color: #6c757d;
+}
+
+.empty-state i {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+}

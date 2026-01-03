@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block title %}商品列表 - 校园二手交易平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- 页面标题 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="mb-0">
+            {% if current_category %}
+            <i class="bi {{ current_category.icon }}"></i> {{ current_category.name }}
+            {% else %}
+            <i class="bi bi-grid"></i> 全部商品
+            {% endif %}
+        </h4>
+        <div class="btn-group">
+            <a href="?sort=newest" class="btn btn-sm {{ 'btn-primary' if sort == 'newest' else 'btn-outline-secondary' }}">最新</a>
+            <a href="?sort=price_asc" class="btn btn-sm {{ 'btn-primary' if sort == 'price_asc' else 'btn-outline-secondary' }}">价格↑</a>
+            <a href="?sort=price_desc" class="btn btn-sm {{ 'btn-primary' if sort == 'price_desc' else 'btn-outline-secondary' }}">价格↓</a>
+            <a href="?sort=popular" class="btn btn-sm {{ 'btn-primary' if sort == 'popular' else 'btn-outline-secondary' }}">热门</a>
+        </div>
+    </div>
+
+    <!-- 分类标签 -->
+    <div class="mb-4">
+        <a href="{{ url_for('product.list') }}" class="btn btn-sm {{ 'btn-primary' if not current_category else 'btn-outline-secondary' }} me-2 mb-2">全部</a>
+        {% for cat in categories %}
+        <a href="{{ url_for('product.list', category_id=cat.id) }}"
+           class="btn btn-sm {{ 'btn-primary' if current_category and current_category.id == cat.id else 'btn-outline-secondary' }} me-2 mb-2">
+            <i class="bi {{ cat.icon }}"></i> {{ cat.name }}
+        </a>
+        {% endfor %}
+    </div>
+
+    <!-- 商品列表 -->
+    <div class="row g-4">
+        {% for product in products %}
+        <div class="col-6 col-md-4 col-lg-3">
+            {% include 'product/_card.html' %}
+        </div>
+        {% else %}
+        <div class="col-12 text-center py-5">
+            <i class="bi bi-inbox display-1 text-muted"></i>
+            <p class="text-muted mt-3">暂无商品</p>
+            <a href="{{ url_for('product.publish') }}" class="btn btn-primary">发布第一件商品</a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 分页 -->
+    {% if pagination.pages > 1 %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if pagination.has_prev %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ pagination.prev_num }}&sort={{ sort }}">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+            </li>
+            {% endif %}
+
+            {% for page in pagination.iter_pages() %}
+                {% if page %}
+                <li class="page-item {{ 'active' if page == pagination.page }}">
+                    <a class="page-link" href="?page={{ page }}&sort={{ sort }}">{{ page }}</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+            {% endfor %}
+
+            {% if pagination.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ pagination.next_num }}&sort={{ sort }}">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

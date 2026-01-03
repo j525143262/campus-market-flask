@@ -1,0 +1,35 @@
+<!-- 商品卡片组件 -->
+<div class="card h-100 product-card">
+    <a href="{{ url_for('product.detail', id=product.id) }}" class="text-decoration-none">
+        <div class="card-img-wrapper">
+            <img src="{{ product.cover_image }}" class="card-img-top" alt="{{ product.title }}"
+                 onerror="this.src='/static/images/default_product.png'">
+            {% if product.status == 'sold' %}
+            <div class="sold-overlay">
+                <span>已售出</span>
+            </div>
+            {% endif %}
+        </div>
+    </a>
+    <div class="card-body">
+        <h6 class="card-title text-truncate">
+            <a href="{{ url_for('product.detail', id=product.id) }}" class="text-dark text-decoration-none">
+                {{ product.title }}
+            </a>
+        </h6>
+        <div class="d-flex justify-content-between align-items-center">
+            <span class="text-danger fw-bold">¥{{ product.price }}</span>
+            {% if product.original_price %}
+            <small class="text-muted text-decoration-line-through">¥{{ product.original_price }}</small>
+            {% endif %}
+        </div>
+        <div class="mt-2 d-flex justify-content-between align-items-center">
+            <small class="text-muted">
+                <i class="bi bi-eye"></i> {{ product.view_count }}
+            </small>
+            <small class="text-muted">
+                {{ product.condition_text }}
+            </small>
+        </div>
+    </div>
+</div>

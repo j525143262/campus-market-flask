@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}编辑个人资料 - 校园二手交易平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-pencil"></i> 编辑个人资料</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {{ form.hidden_tag() }}
+
+                        <div class="text-center mb-4">
+                            <img src="{{ current_user.avatar_url }}" class="rounded-circle mb-2" width="100" height="100" id="avatar-preview">
+                            <div>
+                                {{ form.avatar(class="form-control", onchange="previewAvatar(this)") }}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">用户名</label>
+                            {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else "")) }}
+                            {% for error in form.username.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">手机号</label>
+                            {{ form.phone(class="form-control", placeholder="可选") }}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">学号</label>
+                                {{ form.student_id(class="form-control", placeholder="可选") }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">校区</label>
+                                {{ form.campus(class="form-control", placeholder="可选") }}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">个人简介</label>
+                            {{ form.bio(class="form-control", rows=3, placeholder="介绍一下自己") }}
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">保存</button>
+                            <a href="{{ url_for('user.profile') }}" class="btn btn-outline-secondary">取消</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewAvatar(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('avatar-preview').src = e.target.result;
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+{% endblock %}

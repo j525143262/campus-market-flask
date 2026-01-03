@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campus-market
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: campus-market
+  template:
+    metadata:
+      labels:
+        app: campus-market
+    spec:
+      containers:
+        - name: web
+          image: campus-market:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: campus-market-config
+            - secretRef:
+                name: campus-market-secret
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 20
+

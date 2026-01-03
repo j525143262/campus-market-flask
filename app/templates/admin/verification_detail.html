@@ -1,0 +1,285 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4>
+        <a href="{{ url_for('admin.verifications') }}" class="text-decoration-none">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        实名认证详情
+    </h4>
+    {% if user.real_verify_status == 'pending' %}
+    <div>
+        <button class="btn btn-success" onclick="approveVerification({{ user.id }})">
+            <i class="bi bi-check-lg"></i> 通过认证
+        </button>
+        <button class="btn btn-danger" onclick="showRejectModal({{ user.id }})">
+            <i class="bi bi-x-lg"></i> 拒绝认证
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+<div class="row">
+    <!-- 用户信息 -->
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-person"></i> 用户信息
+            </div>
+            <div class="card-body text-center">
+                <img src="{{ user.avatar_url }}" class="rounded-circle mb-3" width="100" height="100">
+                <h5>{{ user.username }}</h5>
+                <p class="text-muted mb-2">{{ user.email }}</p>
+                {% if user.phone %}
+                <p class="text-muted mb-2"><i class="bi bi-phone"></i> {{ user.phone }}</p>
+                {% endif %}
+                {% if user.student_id %}
+                <p class="text-muted mb-2"><i class="bi bi-card-heading"></i> {{ user.student_id }}</p>
+                {% endif %}
+                <p class="text-muted">
+                    <i class="bi bi-calendar"></i> 注册于 {{ user.created_at.strftime('%Y-%m-%d') }}
+                </p>
+            </div>
+        </div>
+
+        <!-- 审核状态 -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 审核状态
+            </div>
+            <div class="card-body">
+                {% if user.real_verify_status == 'pending' %}
+                <div class="alert alert-warning mb-0">
+                    <i class="bi bi-clock-history"></i> <strong>待审核</strong>
+                    <p class="mb-0 mt-2 small">请仔细核对用户提交的实名信息</p>
+                </div>
+                {% elif user.real_verify_status == 'approved' %}
+                <div class="alert alert-success mb-0">
+                    <i class="bi bi-check-circle"></i> <strong>已通过</strong>
+                    {% if user.real_verified_at %}
+                    <p class="mb-0 mt-2 small">审核时间: {{ user.real_verified_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                    {% endif %}
+                </div>
+                {% elif user.real_verify_status == 'rejected' %}
+                <div class="alert alert-danger mb-0">
+                    <i class="bi bi-x-circle"></i> <strong>已拒绝</strong>
+                    {% if user.real_verify_reject_reason %}
+                    <p class="mb-0 mt-2 small">原因: {{ user.real_verify_reject_reason }}</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 实名信息 -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-shield-check"></i> 实名认证信息
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <td class="text-muted" width="120">真实姓名</td>
+                        <td><strong>{{ user.real_name }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">身份证号</td>
+                        <td>
+                            <strong>{{ user.id_card }}</strong>
+                            <button class="btn btn-sm btn-outline-secondary ms-2" onclick="toggleIdCard()" id="toggleBtn">
+                                <i class="bi bi-eye"></i> 显示完整
+                            </button>
+                            <span id="maskedIdCard" class="d-none">{{ user.masked_id_card }}</span>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- 身份证照片 -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-image"></i> 身份证照片
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <h6 class="text-muted mb-2">身份证正面（人像面）</h6>
+                        <div class="border rounded p-2 bg-light text-center">
+                            {% if user.id_card_front %}
+                            <img src="{{ url_for('admin.idcard_file', filename=user.id_card_front) }}"
+                                 class="img-fluid rounded" style="max-height: 300px; cursor: pointer;"
+                                 onclick="showImage(this.src, '身份证正面')"
+                                 onerror="this.src='/static/images/id_card_front.svg'">
+                            {% else %}
+                            <img src="/static/images/id_card_front.svg" class="img-fluid" style="max-height: 200px;">
+                            <p class="text-muted mt-2 mb-0">未上传</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h6 class="text-muted mb-2">身份证背面（国徽面）</h6>
+                        <div class="border rounded p-2 bg-light text-center">
+                            {% if user.id_card_back %}
+                            <img src="{{ url_for('admin.idcard_file', filename=user.id_card_back) }}"
+                                 class="img-fluid rounded" style="max-height: 300px; cursor: pointer;"
+                                 onclick="showImage(this.src, '身份证背面')"
+                                 onerror="this.src='/static/images/id_card_back.svg'">
+                            {% else %}
+                            <img src="/static/images/id_card_back.svg" class="img-fluid" style="max-height: 200px;">
+                            <p class="text-muted mt-2 mb-0">未上传</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="alert alert-info mt-3 mb-0">
+                    <i class="bi bi-info-circle"></i>
+                    <strong>审核要点：</strong>
+                    <ul class="mb-0 mt-2">
+                        <li>核对身份证照片是否清晰可辨</li>
+                        <li>核对姓名与身份证上的姓名是否一致</li>
+                        <li>核对身份证号与填写的是否一致</li>
+                        <li>检查身份证是否在有效期内</li>
+                        <li>确认是否为本人真实身份证</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 图片预览模态框 -->
+<div class="modal fade" id="imageModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="imageModalTitle">图片预览</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img src="" id="previewImage" class="img-fluid">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 拒绝原因模态框 -->
+<div class="modal fade" id="rejectModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">拒绝实名认证</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="rejectUserId" value="{{ user.id }}">
+                <div class="mb-3">
+                    <label class="form-label">拒绝原因</label>
+                    <select class="form-select mb-2" id="rejectReasonSelect" onchange="updateRejectReason()">
+                        <option value="身份证照片不清晰">身份证照片不清晰</option>
+                        <option value="身份证信息与填写不符">身份证信息与填写不符</option>
+                        <option value="身份证已过期">身份证已过期</option>
+                        <option value="疑似使用他人身份证">疑似使用他人身份证</option>
+                        <option value="other">其他原因</option>
+                    </select>
+                    <textarea class="form-control" id="rejectReason" rows="3" placeholder="请输入拒绝原因">身份证照片不清晰</textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" onclick="rejectVerification()">确认拒绝</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let showingFull = false;
+
+function toggleIdCard() {
+    const btn = document.getElementById('toggleBtn');
+    const cells = document.querySelectorAll('td strong');
+    const idCardCell = cells[1];
+    const maskedIdCard = document.getElementById('maskedIdCard').textContent;
+    const fullIdCard = '{{ user.id_card }}';
+
+    if (showingFull) {
+        idCardCell.textContent = maskedIdCard;
+        btn.innerHTML = '<i class="bi bi-eye"></i> 显示完整';
+    } else {
+        idCardCell.textContent = fullIdCard;
+        btn.innerHTML = '<i class="bi bi-eye-slash"></i> 隐藏';
+    }
+    showingFull = !showingFull;
+}
+
+function showImage(src, title) {
+    document.getElementById('previewImage').src = src;
+    document.getElementById('imageModalTitle').textContent = title;
+    new bootstrap.Modal(document.getElementById('imageModal')).show();
+}
+
+function approveVerification(userId) {
+    if (!confirm('确定通过该用户的实名认证吗？')) return;
+
+    fetch(`/admin/verifications/${userId}/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    });
+}
+
+function showRejectModal(userId) {
+    new bootstrap.Modal(document.getElementById('rejectModal')).show();
+}
+
+function updateRejectReason() {
+    const select = document.getElementById('rejectReasonSelect');
+    const textarea = document.getElementById('rejectReason');
+    if (select.value !== 'other') {
+        textarea.value = select.value;
+    } else {
+        textarea.value = '';
+        textarea.focus();
+    }
+}
+
+function rejectVerification() {
+    const userId = document.getElementById('rejectUserId').value;
+    const reason = document.getElementById('rejectReason').value;
+
+    if (!reason.trim()) {
+        alert('请输入拒绝原因');
+        return;
+    }
+
+    fetch(`/admin/verifications/${userId}/reject`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reason })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.href = '{{ url_for("admin.verifications") }}';
+        } else {
+            alert(data.message);
+        }
+    });
+}
+</script>
+{% endblock %}

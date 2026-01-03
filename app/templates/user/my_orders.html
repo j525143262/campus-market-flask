@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+
+{% block title %}我的订单 - 校园二手交易平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h4 class="mb-4"><i class="bi bi-receipt"></i> 我的订单</h4>
+
+    <!-- 角色切换 -->
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if role == 'buyer' }}" href="?role=buyer">我购买的</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if role == 'seller' }}" href="?role=seller">我出售的</a>
+        </li>
+    </ul>
+
+    <!-- 状态筛选 -->
+    <div class="mb-3">
+        <a href="?role={{ role }}&status=" class="btn btn-sm {{ 'btn-primary' if not status else 'btn-outline-secondary' }}">全部</a>
+        <a href="?role={{ role }}&status=pending" class="btn btn-sm {{ 'btn-primary' if status == 'pending' else 'btn-outline-secondary' }}">待付款</a>
+        <a href="?role={{ role }}&status=paid" class="btn btn-sm {{ 'btn-primary' if status == 'paid' else 'btn-outline-secondary' }}">已付款</a>
+        <a href="?role={{ role }}&status=shipped" class="btn btn-sm {{ 'btn-primary' if status == 'shipped' else 'btn-outline-secondary' }}">已交付</a>
+        <a href="?role={{ role }}&status=completed" class="btn btn-sm {{ 'btn-primary' if status == 'completed' else 'btn-outline-secondary' }}">已完成</a>
+    </div>
+
+    {% if orders %}
+    <div class="list-group">
+        {% for order in orders %}
+        <div class="list-group-item list-group-item-action" role="button" tabindex="0" data-order-href="{{ url_for('user.order_detail', id=order.id) }}">
+            <div class="d-flex align-items-center">
+                <img src="{{ order.product.cover_image }}" width="80" height="80" class="me-3" style="object-fit: cover;">
+                <div class="flex-grow-1">
+                    <h6 class="mb-1">{{ order.product.title }}</h6>
+                    <p class="text-muted mb-1">
+                        订单号：{{ order.order_no }}
+                        <br>
+                        {% if role == 'buyer' %}
+                        卖家：{{ order.seller.username }}
+                        {% else %}
+                        买家：{{ order.buyer.username }}
+                        {% endif %}
+                    </p>
+                    <small class="text-muted">{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                </div>
+                <div class="text-end">
+                    <div class="text-danger fs-5 fw-bold mb-2">¥{{ order.amount }}</div>
+                    <span class="badge bg-{{ 'success' if order.status == 'completed' else 'warning' if order.status == 'pending' else 'info' if order.status in ['paid','shipped'] else 'secondary' }}">
+                        {{ order.status_text }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="mt-2 d-flex justify-content-end gap-2 flex-wrap" data-no-navigate>
+                {% if role == 'buyer' %}
+                    {% if order.status == 'pending' %}
+                    <a class="btn btn-sm btn-primary" href="{{ url_for('order.pay', id=order.id) }}">去支付</a>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="cancel" data-order-id="{{ order.id }}">取消订单</button>
+                    {% elif order.status == 'shipped' %}
+                    <button type="button" class="btn btn-sm btn-success" data-action="confirm" data-order-id="{{ order.id }}">确认完成</button>
+                    {% endif %}
+                {% else %}
+                    {% if order.status == 'paid' %}
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-action="ship" data-order-id="{{ order.id }}">确认交付/发货</button>
+                    {% endif %}
+                {% endif %}
+
+                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('user.order_detail', id=order.id) }}">详情</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="bi bi-receipt display-1 text-muted"></i>
+        <p class="text-muted mt-3">暂无订单</p>
+    </div>
+    {% endif %}
+
+    {% if pagination.pages > 1 %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% for page in pagination.iter_pages() %}
+                {% if page %}
+                <li class="page-item {{ 'active' if page == pagination.page }}">
+                    <a class="page-link" href="?role={{ role }}&status={{ status }}&page={{ page }}">{{ page }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function getOrderItem(el) {
+    return el.closest('[data-order-href]');
+}
+
+function navigateToOrder(el) {
+    const item = getOrderItem(el);
+    if (!item) return;
+    const href = item.getAttribute('data-order-href');
+    if (href) window.location.href = href;
+}
+
+async function postJson(url) {
+    const res = await fetch(url, { method: 'POST' });
+    return res.json();
+}
+
+async function cancelOrder(orderId) {
+    const data = await postJson(`/order/${orderId}/cancel`);
+    alert(data.message || '操作完成');
+    if (data.success) location.reload();
+}
+
+async function confirmOrder(orderId) {
+    const data = await postJson(`/order/${orderId}/confirm`);
+    alert(data.message || '操作完成');
+    if (data.success) location.reload();
+}
+
+async function shipOrder(orderId) {
+    const data = await postJson(`/order/${orderId}/ship`);
+    alert(data.message || '操作完成');
+    if (data.success) location.reload();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('[data-order-href]').forEach(function(item) {
+        item.addEventListener('click', function(e) {
+            if (e.target.closest('[data-no-navigate]')) return;
+            navigateToOrder(e.target);
+        });
+        item.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') navigateToOrder(e.target);
+        });
+    });
+
+    document.querySelectorAll('[data-action][data-order-id]').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const action = btn.getAttribute('data-action');
+            const orderId = btn.getAttribute('data-order-id');
+            if (!orderId) return;
+
+            if (action === 'cancel') {
+                if (!confirm('确定要取消订单吗？')) return;
+                cancelOrder(orderId);
+            } else if (action === 'confirm') {
+                if (!confirm('确认交易已完成吗？')) return;
+                confirmOrder(orderId);
+            } else if (action === 'ship') {
+                if (!confirm('确认已交付/发货吗？')) return;
+                shipOrder(orderId);
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

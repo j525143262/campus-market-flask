@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ user.username }} 的主页 - 校园二手交易平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <!-- 用户信息 -->
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <img src="{{ user.avatar_url }}" class="rounded-circle mb-3" width="100" height="100">
+                    <h5>{{ user.username }}</h5>
+                    {% if user.bio %}
+                    <p class="text-muted">{{ user.bio }}</p>
+                    {% endif %}
+                    <hr>
+                    <div class="row text-center">
+                        <div class="col">
+                            <h5 class="mb-0">{{ user.products.count() }}</h5>
+                            <small class="text-muted">发布</small>
+                        </div>
+                        <div class="col">
+                            <h5 class="mb-0">{{ user.sales | length }}</h5>
+                            <small class="text-muted">成交</small>
+                        </div>
+                    </div>
+                    <hr>
+                    {% if current_user.is_authenticated and current_user.id != user.id %}
+                    <a href="{{ url_for('message.chat', user_id=user.id) }}" class="btn btn-primary w-100">
+                        <i class="bi bi-chat-dots"></i> 发送私信
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 用户商品 -->
+        <div class="col-md-8">
+            <h5 class="mb-3">
+                <i class="bi bi-box"></i> TA 的商品
+                <small class="text-muted">({{ pagination.total }} 件)</small>
+            </h5>
+
+            <div class="row g-4">
+                {% for product in products %}
+                <div class="col-6 col-md-4">
+                    {% include 'product/_card.html' %}
+                </div>
+                {% else %}
+                <div class="col-12 text-center py-5">
+                    <p class="text-muted">暂无在售商品</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if pagination.pages > 1 %}
+            <nav class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% for page in pagination.iter_pages() %}
+                        {% if page %}
+                        <li class="page-item {{ 'active' if page == pagination.page }}">
+                            <a class="page-link" href="?page={{ page }}">{{ page }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

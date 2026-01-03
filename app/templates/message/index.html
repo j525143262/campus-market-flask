@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}私信 - 校园二手交易平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h4 class="mb-4"><i class="bi bi-chat-dots"></i> 私信</h4>
+
+    <div class="card">
+        {% if conversations %}
+        <ul class="list-group list-group-flush">
+            {% for conv in conversations %}
+            <li class="list-group-item list-group-item-action">
+                <a href="{{ url_for('message.chat', user_id=conv.user.id) }}" class="text-decoration-none text-dark d-flex align-items-center">
+                    <img src="{{ conv.user.avatar_url }}" class="rounded-circle me-3" width="50" height="50" alt="头像">
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-0">
+                                {{ conv.user.username }}
+                                {% if conv.unread_count > 0 %}
+                                <span class="badge bg-danger">{{ conv.unread_count }}</span>
+                                {% endif %}
+                            </h6>
+                            <small class="text-muted">
+                                {{ conv.last_message.created_at.strftime('%m-%d %H:%M') }}
+                            </small>
+                        </div>
+                        <p class="text-muted mb-0 text-truncate" style="max-width: 400px;">
+                            {% if conv.last_message.sender_id == current_user.id %}我：{% endif %}
+                            {{ conv.last_message.content }}
+                        </p>
+                    </div>
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="card-body text-center py-5">
+            <i class="bi bi-chat-dots display-1 text-muted"></i>
+            <p class="text-muted mt-3">暂无私信</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

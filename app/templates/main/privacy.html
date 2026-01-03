@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}隐私政策 - 校园二手交易平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body p-5">
+                    <h2 class="text-center mb-4">隐私政策</h2>
+                    <p class="text-muted text-center mb-5">
+                        本页面为商业模板示例隐私政策，正式上线前请结合实际业务与合规要求进行完善。
+                    </p>
+
+                    <h5 class="mb-3"><i class="bi bi-database text-primary"></i> 1. 我们收集的信息</h5>
+                    <ul class="text-muted">
+                        <li>账号信息：邮箱、用户名、密码（仅加密存储）</li>
+                        <li>交易信息：订单号、商品信息、交易状态、沟通记录</li>
+                        <li>必要的联系信息：电话、地址/地点（可配置为加密存储）</li>
+                        <li>安全信息：登录与后台操作日志、风控与审计所需信息</li>
+                    </ul>
+
+                    <h5 class="mb-3 mt-4"><i class="bi bi-shield-lock text-primary"></i> 2. 信息使用</h5>
+                    <p class="text-muted">
+                        我们仅在提供核心功能（发布、沟通、交易、售后）、风险控制、投诉处理、系统安全与合规要求范围内使用您的信息。
+                    </p>
+
+                    <h5 class="mb-3 mt-4"><i class="bi bi-lock text-primary"></i> 3. 数据安全</h5>
+                    <ul class="text-muted">
+                        <li>关键字段支持加密存储（可配置启用）</li>
+                        <li>启用 CSRF 防护、限流与常见安全响应头</li>
+                        <li>私密文件（如证件图片）可存储于非公开目录并按需加密</li>
+                    </ul>
+
+                    <h5 class="mb-3 mt-4"><i class="bi bi-person-gear text-primary"></i> 4. 您的权利</h5>
+                    <p class="text-muted mb-0">
+                        您可以在“个人中心”查看与修改个人资料，并可申请导出个人数据或停用账号（如平台提供相应入口）。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

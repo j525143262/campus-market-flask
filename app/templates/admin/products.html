@@ -1,0 +1,166 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}商品管理 - 管理后台{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4><i class="bi bi-box"></i> 商品管理</h4>
+    <form class="d-flex" method="get">
+        <select name="status" class="form-select me-2" style="width: auto;" onchange="this.form.submit()">
+            <option value="">全部状态</option>
+            <option value="pending" {{ 'selected' if status == 'pending' }}>待审核</option>
+            <option value="on_sale" {{ 'selected' if status == 'on_sale' }}>在售</option>
+            <option value="reserved" {{ 'selected' if status == 'reserved' }}>已锁定</option>
+            <option value="sold" {{ 'selected' if status == 'sold' }}>已售</option>
+            <option value="off_shelf" {{ 'selected' if status == 'off_shelf' }}>已下架</option>
+        </select>
+        <input type="text" name="keyword" class="form-control me-2" placeholder="搜索商品标题" value="{{ keyword }}">
+        <button type="submit" class="btn btn-outline-primary">
+            <i class="bi bi-search"></i>
+        </button>
+    </form>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>商品</th>
+                    <th>价格</th>
+                    <th>卖家</th>
+                    <th>分类</th>
+                    <th>发布时间</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td>{{ product.id }}</td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <img src="{{ product.cover_image }}" class="me-2 rounded" width="50" height="50" style="object-fit: cover;">
+                            <div>
+                                <div class="fw-bold text-truncate" style="max-width: 200px;">{{ product.title }}</div>
+                                <small class="text-muted">浏览 {{ product.view_count }}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="text-danger fw-bold">¥{{ product.price }}</td>
+                    <td>
+                        <a href="{{ url_for('user.public_profile', id=product.user_id) }}" class="text-decoration-none">
+                            {{ product.seller.username }}
+                        </a>
+                    </td>
+                    <td>{{ product.category.name if product.category else '-' }}</td>
+                    <td>{{ product.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        {% if product.status == 'pending' %}
+                        <span class="badge bg-warning text-dark">待审核</span>
+                        {% elif product.status == 'on_sale' %}
+                        <span class="badge bg-success">在售</span>
+                        {% elif product.status == 'reserved' %}
+                        <span class="badge bg-warning">已锁定</span>
+                        {% elif product.status == 'sold' %}
+                        <span class="badge bg-info">已售</span>
+                        {% elif product.status == 'off_shelf' %}
+                        <span class="badge bg-secondary">已下架</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ url_for('product.detail', id=product.id) }}" class="btn btn-outline-secondary" target="_blank" title="查看">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if product.status == 'pending' %}
+                            <button type="button" class="btn btn-outline-success" onclick="auditProduct({{ product.id }}, 'approve')" title="通过">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-danger" onclick="auditProduct({{ product.id }}, 'reject')" title="拒绝">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                            {% elif product.status == 'on_sale' %}
+                            <button type="button" class="btn btn-outline-danger" onclick="auditProduct({{ product.id }}, 'reject')" title="下架">
+                                <i class="bi bi-slash-circle"></i>
+                            </button>
+                            {% elif product.status == 'reserved' %}
+                            <button type="button" class="btn btn-outline-danger" onclick="auditProduct({{ product.id }}, 'reject')" title="强制下架">
+                                <i class="bi bi-slash-circle"></i>
+                            </button>
+                            {% elif product.status == 'off_shelf' %}
+                            <button type="button" class="btn btn-outline-success" onclick="auditProduct({{ product.id }}, 'approve')" title="上架">
+                                <i class="bi bi-arrow-up-circle"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">暂无商品数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if pagination.pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if pagination.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="?status={{ status }}&keyword={{ keyword }}&page={{ pagination.prev_num }}">上一页</a>
+        </li>
+        {% endif %}
+        {% for page in pagination.iter_pages() %}
+            {% if page %}
+            <li class="page-item {{ 'active' if page == pagination.page }}">
+                <a class="page-link" href="?status={{ status }}&keyword={{ keyword }}&page={{ page }}">{{ page }}</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?status={{ status }}&keyword={{ keyword }}&page={{ pagination.next_num }}">下一页</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function auditProduct(productId, action) {
+    const actionText = action === 'approve' ? '通过/上架' : '拒绝/下架';
+    if (!confirm(`确定要${actionText}该商品吗？`)) return;
+
+    fetch(`/admin/products/${productId}/audit`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ action: action })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message || '操作失败');
+        }
+    })
+    .catch(error => {
+        alert('操作失败：' + error);
+    });
+}
+</script>
+{% endblock %}
