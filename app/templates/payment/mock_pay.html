@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}模拟支付 - 校园二手交易平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-tools"></i> 模拟支付
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">订单号：<code>{{ order.order_no }}</code></p>
+                    <p class="mb-3">金额：<span class="text-danger fw-bold">￥{{ order.amount }}</span></p>
+
+                    <button class="btn btn-primary w-100" onclick="mockSuccess()">
+                        模拟支付成功
+                    </button>
+                    <a class="btn btn-outline-secondary w-100 mt-2" href="{{ url_for('order.detail', id=order.id) }}">返回订单</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function mockSuccess() {
+    fetch(`/payments/mock/{{ order.order_no }}/success`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+    }).then(r => r.json()).then(data => {
+        if (data.success && data.redirect) {
+            location.href = data.redirect;
+        } else {
+            alert(data.message || '失败');
+        }
+    });
+}
+</script>
+{% endblock %}
+

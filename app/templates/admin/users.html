@@ -1,0 +1,180 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}用户管理 - 管理后台{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4><i class="bi bi-people"></i> 用户管理</h4>
+    <form class="d-flex" method="get">
+        <input type="text" name="keyword" class="form-control me-2" placeholder="搜索用户名/邮箱" value="{{ keyword }}">
+        <button type="submit" class="btn btn-outline-primary">
+            <i class="bi bi-search"></i>
+        </button>
+    </form>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>用户</th>
+                    <th>邮箱</th>
+                    <th>手机</th>
+                    <th>注册时间</th>
+                    <th>状态</th>
+                    <th>角色</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.id }}</td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <img src="{{ user.avatar_url }}" class="rounded-circle me-2" width="36" height="36">
+                            <div>
+                                <strong>{{ user.username }}</strong>
+                                {% if user.is_verified %}
+                                <i class="bi bi-patch-check-fill text-primary" title="已认证"></i>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ user.email }}</td>
+                    <td>{{ user.phone or '-' }}</td>
+                    <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        {% if user.is_active %}
+                        <span class="badge bg-success">正常</span>
+                        {% else %}
+                        <span class="badge bg-danger">已禁用</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if user.is_admin %}
+                        <span class="badge bg-primary">管理员</span>
+                        {% else %}
+                        <span class="badge bg-secondary">普通用户</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-secondary" title="查看详情"
+                                    data-bs-toggle="modal" data-bs-target="#userModal-{{ user.id }}">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            {% if not user.is_admin %}
+                            <button type="button" class="btn btn-outline-{{ 'danger' if user.is_active else 'success' }}"
+                                    onclick="toggleUserStatus({{ user.id }})" title="{{ '禁用' if user.is_active else '启用' }}">
+                                <i class="bi bi-{{ 'slash-circle' if user.is_active else 'check-circle' }}"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">暂无用户数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if pagination.pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if pagination.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="?keyword={{ keyword }}&page={{ pagination.prev_num }}">上一页</a>
+        </li>
+        {% endif %}
+        {% for page in pagination.iter_pages() %}
+            {% if page %}
+            <li class="page-item {{ 'active' if page == pagination.page }}">
+                <a class="page-link" href="?keyword={{ keyword }}&page={{ page }}">{{ page }}</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?keyword={{ keyword }}&page={{ pagination.next_num }}">下一页</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+<!-- 用户详情模态框 -->
+{% for user in users %}
+<div class="modal fade" id="userModal-{{ user.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">用户详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-3">
+                    <img src="{{ user.avatar_url }}" class="rounded-circle" width="80" height="80">
+                    <h5 class="mt-2">{{ user.username }}</h5>
+                    {% if user.is_admin %}
+                    <span class="badge bg-primary">管理员</span>
+                    {% endif %}
+                    {% if user.is_verified %}
+                    <span class="badge bg-success">已认证</span>
+                    {% endif %}
+                </div>
+                <table class="table table-sm">
+                    <tr><td class="text-muted" width="80">邮箱</td><td>{{ user.email }}</td></tr>
+                    <tr><td class="text-muted">手机</td><td>{{ user.phone or '-' }}</td></tr>
+                    <tr><td class="text-muted">学号</td><td>{{ user.student_id or '-' }}</td></tr>
+                    <tr><td class="text-muted">校区</td><td>{{ user.campus or '-' }}</td></tr>
+                    <tr><td class="text-muted">简介</td><td>{{ user.bio or '-' }}</td></tr>
+                    <tr><td class="text-muted">注册时间</td><td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+                    <tr><td class="text-muted">最后登录</td><td>{{ user.last_login.strftime('%Y-%m-%d %H:%M') if user.last_login else '-' }}</td></tr>
+                    <tr><td class="text-muted">登录次数</td><td>{{ user.login_count or 0 }}</td></tr>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleUserStatus(userId) {
+    if (!confirm('确定要切换该用户的状态吗？')) return;
+
+    fetch(`/admin/users/${userId}/toggle-status`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message || '操作失败');
+        }
+    })
+    .catch(error => {
+        alert('操作失败：' + error);
+    });
+}
+</script>
+{% endblock %}

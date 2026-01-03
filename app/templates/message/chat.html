@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+
+{% block title %}与 {{ other_user.username }} 的对话 - 校园二手交易平台{% endblock %}
+
+{% block extra_css %}
+<style>
+.chat-container {
+    height: 500px;
+    overflow-y: auto;
+}
+.message-bubble {
+    max-width: 70%;
+    padding: 10px 15px;
+    border-radius: 15px;
+    margin-bottom: 10px;
+}
+.message-sent {
+    background-color: #0d6efd;
+    color: white;
+    margin-left: auto;
+    border-bottom-right-radius: 5px;
+}
+.message-received {
+    background-color: #e9ecef;
+    border-bottom-left-radius: 5px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <!-- 头部 -->
+                <div class="card-header d-flex align-items-center">
+                    <a href="{{ url_for('message.index') }}" class="btn btn-link text-dark me-2">
+                        <i class="bi bi-arrow-left"></i>
+                    </a>
+                    <img src="{{ other_user.avatar_url }}" class="rounded-circle me-2" width="40" height="40">
+                    <div>
+                        <h6 class="mb-0">{{ other_user.username }}</h6>
+                        <small class="text-muted" id="online-status">离线</small>
+                    </div>
+                </div>
+
+                <!-- 关联商品 -->
+                {% if product %}
+                <div class="card-body border-bottom py-2 bg-light">
+                    <a href="{{ url_for('product.detail', id=product.id) }}" class="text-decoration-none d-flex align-items-center">
+                        <img src="{{ product.cover_image }}" width="50" height="50" class="me-2" style="object-fit: cover;">
+                        <div>
+                            <small class="text-muted">商品咨询</small>
+                            <p class="mb-0 text-dark">{{ product.title }}</p>
+                        </div>
+                        <span class="ms-auto text-danger fw-bold">¥{{ product.price }}</span>
+                    </a>
+                </div>
+                {% endif %}
+
+                <!-- 消息列表 -->
+                <div class="card-body chat-container" id="chat-container">
+                    {% for msg in messages %}
+                    <div class="d-flex {{ 'justify-content-end' if msg.sender_id == current_user.id else '' }}">
+                        <div class="message-bubble {{ 'message-sent' if msg.sender_id == current_user.id else 'message-received' }}">
+                            {{ msg.content }}
+                            <div class="text-{{ 'light' if msg.sender_id == current_user.id else 'muted' }}" style="font-size: 0.75rem;">
+                                {{ msg.created_at.strftime('%H:%M') }}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- 输入框 -->
+                <div class="card-footer">
+                    <form id="message-form" class="d-flex gap-2">
+                        <input type="text" id="message-input" class="form-control" placeholder="输入消息..." autocomplete="off">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const otherUserId = {{ other_user.id }};
+const productId = {{ product.id if product else 'null' }};
+const chatContainer = document.getElementById('chat-container');
+
+function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, function(ch) {
+        return ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[ch];
+    });
+}
+
+// 滚动到底部
+function scrollToBottom() {
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+scrollToBottom();
+
+// 加入聊天房间
+socket.emit('join', { user_id: otherUserId });
+
+// 发送消息
+document.getElementById('message-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const input = document.getElementById('message-input');
+    const content = input.value.trim();
+
+    if (content) {
+        socket.emit('message', {
+            receiver_id: otherUserId,
+            content: content,
+            product_id: productId
+        });
+        input.value = '';
+    }
+});
+
+// 接收消息
+socket.on('new_message', function(data) {
+    if (data.sender_id === otherUserId || data.sender_id === {{ current_user.id }}) {
+        const isSent = data.sender_id === {{ current_user.id }};
+        const safeContent = escapeHtml(data.content);
+        const html = `
+            <div class="d-flex ${isSent ? 'justify-content-end' : ''}">
+                <div class="message-bubble ${isSent ? 'message-sent' : 'message-received'}">
+                    ${safeContent}
+                    <div class="text-${isSent ? 'light' : 'muted'}" style="font-size: 0.75rem;">
+                        ${new Date().toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit'})}
+                    </div>
+                </div>
+            </div>
+        `;
+        chatContainer.insertAdjacentHTML('beforeend', html);
+        scrollToBottom();
+
+        // 标记已读
+        if (!isSent) {
+            socket.emit('read', { sender_id: otherUserId });
+        }
+    }
+});
+
+// 在线状态
+socket.on('user_online', function(data) {
+    if (data.user_id === otherUserId) {
+        document.getElementById('online-status').textContent = '在线';
+        document.getElementById('online-status').classList.replace('text-muted', 'text-success');
+    }
+});
+
+socket.on('user_offline', function(data) {
+    if (data.user_id === otherUserId) {
+        document.getElementById('online-status').textContent = '离线';
+        document.getElementById('online-status').classList.replace('text-success', 'text-muted');
+    }
+});
+
+// 正在输入提示
+let typingTimer;
+document.getElementById('message-input').addEventListener('input', function() {
+    clearTimeout(typingTimer);
+    socket.emit('typing', { receiver_id: otherUserId });
+});
+</script>
+{% endblock %}

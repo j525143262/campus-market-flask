@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}订单详情 - 校园二手交易平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0"><i class="bi bi-receipt"></i> 订单详情</h4>
+        <a href="{{ url_for('user.my_orders') }}" class="btn btn-outline-secondary btn-sm">返回订单列表</a>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body d-flex align-items-center">
+            <img src="{{ order.product.cover_image }}" class="me-3 rounded" width="90" height="90" style="object-fit: cover;">
+            <div class="flex-grow-1">
+                <div class="fw-bold">
+                    <a href="{{ url_for('product.detail', id=order.product.id) }}" class="text-decoration-none text-dark">{{ order.product.title }}</a>
+                </div>
+                <div class="text-muted small">订单号：<code>{{ order.order_no }}</code></div>
+                <div class="text-muted small">创建时间：{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+            </div>
+            <div class="text-end">
+                <div class="text-danger fs-4 fw-bold">￥{{ order.amount }}</div>
+                <span class="badge bg-{{ 'warning' if order.status == 'pending' else 'info' if order.status in ['paid','shipped'] else 'success' if order.status == 'completed' else 'secondary' }}">
+                    {{ order.status_text }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    {% if current_user.id == order.buyer_id %}
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex gap-2 flex-wrap">
+                {% if order.status == 'pending' %}
+                <a class="btn btn-primary" href="{{ url_for('order.pay', id=order.id) }}"><i class="bi bi-wallet2"></i> 去支付</a>
+                <button class="btn btn-outline-secondary" onclick="cancelOrder({{ order.id }})">取消订单</button>
+                {% elif order.status == 'paid' %}
+                <span class="text-muted align-self-center">已付款，等待卖家交付/发货</span>
+                {% elif order.status == 'shipped' %}
+                <button class="btn btn-success" onclick="confirmOrder({{ order.id }})">确认完成</button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if current_user.id == order.seller_id %}
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex gap-2 flex-wrap">
+                {% if order.status == 'paid' %}
+                <button class="btn btn-outline-primary" onclick="shipOrder({{ order.id }})">确认交付/发货</button>
+                {% elif order.status == 'shipped' %}
+                <span class="text-muted align-self-center">已交付/发货，等待买家确认完成</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">交易信息</div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <tr><td class="text-muted" width="110">买家</td><td>{{ order.buyer.username if order.buyer else '-' }}</td></tr>
+                        <tr><td class="text-muted">卖家</td><td>{{ order.seller.username if order.seller else '-' }}</td></tr>
+                        <tr><td class="text-muted">支付方式</td><td>{{ order.pay_method or '-' }}</td></tr>
+                        <tr><td class="text-muted">支付时间</td><td>{{ order.pay_time.strftime('%Y-%m-%d %H:%M') if order.pay_time else '-' }}</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">联系信息</div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <tr><td class="text-muted" width="110">联系电话</td><td>{{ order.buyer_phone or '-' }}</td></tr>
+                        <tr><td class="text-muted">地址/地点</td><td>{{ order.buyer_address or '-' }}</td></tr>
+                        <tr><td class="text-muted">买家留言</td><td>{{ order.remark or '-' }}</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function cancelOrder(orderId) {
+    if (!confirm('确定要取消订单吗？')) return;
+    fetch(`/order/${orderId}/cancel`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+    }).then(r => r.json()).then(data => {
+        alert(data.message);
+        if (data.success) location.reload();
+    });
+}
+
+function confirmOrder(orderId) {
+    if (!confirm('确认交易已完成吗？')) return;
+    fetch(`/order/${orderId}/confirm`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+    }).then(r => r.json()).then(data => {
+        alert(data.message);
+        if (data.success) location.reload();
+    });
+}
+
+function shipOrder(orderId) {
+    if (!confirm('确认已交付/发货吗？')) return;
+    fetch(`/order/${orderId}/ship`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+    }).then(r => r.json()).then(data => {
+        alert(data.message);
+        if (data.success) location.reload();
+    });
+}
+</script>
+{% endblock %}

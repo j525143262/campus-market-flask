@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}确认下单 - 校园二手交易平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('product.detail', id=product.id) }}">商品详情</a></li>
+            <li class="breadcrumb-item active">确认下单</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card mb-3">
+                <div class="card-body d-flex align-items-center">
+                    <img src="{{ product.cover_image }}" class="me-3 rounded" width="90" height="90" style="object-fit: cover;">
+                    <div class="flex-grow-1">
+                        <div class="fw-bold">{{ product.title }}</div>
+                        <div class="text-muted small">{{ product.condition_text }} · {{ product.category.name if product.category else '未分类' }}</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="text-danger fs-4 fw-bold">￥{{ product.price }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-receipt"></i> 订单信息
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {{ form.hidden_tag() }}
+
+                        <div class="mb-3">
+                            <label class="form-label">联系电话 <span class="text-danger">*</span></label>
+                            {{ form.buyer_phone(class="form-control" + (" is-invalid" if form.buyer_phone.errors else ""), placeholder="用于联系您完成交易") }}
+                            {% for error in form.buyer_phone.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">收货地址/交易地点</label>
+                            {{ form.buyer_address(class="form-control" + (" is-invalid" if form.buyer_address.errors else ""), placeholder="线下交易可填写约定地点") }}
+                            {% for error in form.buyer_address.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">买家留言</label>
+                            {{ form.remark(class="form-control" + (" is-invalid" if form.remark.errors else ""), rows=3, placeholder="例如：什么时候方便交易？") }}
+                            {% for error in form.remark.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-lg"></i> 提交订单
+                            </button>
+                            <a class="btn btn-outline-secondary" href="{{ url_for('product.detail', id=product.id) }}">
+                                取消
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

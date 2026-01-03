@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}发布商品 - 校园二手交易平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-plus-circle"></i> 发布商品</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {{ form.hidden_tag() }}
+
+                        <div class="mb-3">
+                            <label class="form-label">商品标题 <span class="text-danger">*</span></label>
+                            {{ form.title(class="form-control" + (" is-invalid" if form.title.errors else ""), placeholder="请输入商品标题，2-100个字符") }}
+                            {% for error in form.title.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">售价 <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">¥</span>
+                                    {{ form.price(class="form-control" + (" is-invalid" if form.price.errors else ""), placeholder="0.00") }}
+                                </div>
+                                {% for error in form.price.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">原价</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">¥</span>
+                                    {{ form.original_price(class="form-control", placeholder="可选") }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">商品分类 <span class="text-danger">*</span></label>
+                                {{ form.category_id(class="form-select" + (" is-invalid" if form.category_id.errors else "")) }}
+                                {% for error in form.category_id.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">新旧程度 <span class="text-danger">*</span></label>
+                                {{ form.condition(class="form-select" + (" is-invalid" if form.condition.errors else "")) }}
+                                {% for error in form.condition.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">商品图片 <span class="text-danger">*</span></label>
+                            <input type="file" name="images" class="form-control" accept="image/*" multiple required>
+                            <div class="form-text">支持 JPG、PNG、GIF 格式，最多上传 9 张图片，第一张将作为封面</div>
+                            <div id="image-preview" class="d-flex gap-2 flex-wrap mt-2"></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">商品描述</label>
+                            {{ form.description(class="form-control", rows=5, placeholder="描述商品的详细信息、使用情况等") }}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">交易地点</label>
+                                {{ form.location(class="form-control", placeholder="如：图书馆门口") }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">联系方式</label>
+                                {{ form.contact_info(class="form-control", placeholder="如：微信号、QQ") }}
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-lg"></i> 发布商品
+                            </button>
+                            <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary">取消</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 图片预览
+document.querySelector('input[name="images"]').addEventListener('change', function(e) {
+    const preview = document.getElementById('image-preview');
+    preview.innerHTML = '';
+
+    if (this.files.length > 9) {
+        alert('最多上传9张图片');
+        this.value = '';
+        return;
+    }
+
+    Array.from(this.files).forEach((file, index) => {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const div = document.createElement('div');
+            div.className = 'position-relative';
+            div.innerHTML = `
+                <img src="${e.target.result}" class="img-thumbnail" width="100" height="100" style="object-fit: cover;">
+                ${index === 0 ? '<span class="badge bg-primary position-absolute top-0 start-0">封面</span>' : ''}
+            `;
+            preview.appendChild(div);
+        };
+        reader.readAsDataURL(file);
+    });
+});
+</script>
+{% endblock %}

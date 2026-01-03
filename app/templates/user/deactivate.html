@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}停用账号 - 校园二手交易平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-warning">
+                <div class="card-header bg-warning-subtle">
+                    <i class="bi bi-exclamation-triangle"></i> 停用账号
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">
+                        停用后你将无法登录账号，公开页面可能仍显示历史商品与交易信息（以平台规则为准）。
+                        如需恢复账号，请联系管理员。
+                    </p>
+                    <form method="post">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-warning">
+                            确认停用
+                        </button>
+                        <a href="{{ url_for('user.profile') }}" class="btn btn-outline-secondary ms-2">取消</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

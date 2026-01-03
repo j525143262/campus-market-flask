@@ -1,0 +1,16 @@
+数据库迁移（Alembic / Flask-Migrate）
+
+1) 初始化与升级（推荐替代 init_db 的 create_all）：
+   - 设置 `FLASK_APP=run:app`
+   - 执行：`flask db upgrade`
+
+   如果你之前使用 `flask init_db` 已经创建过表（但没有 alembic_version），可先执行：
+   - `flask db stamp head`
+   然后再进行后续 `migrate/upgrade`。
+
+2) 生成新迁移（模型变更后）：
+   - `flask db migrate -m "xxx"`
+   - `flask db upgrade`
+
+提示：
+ - 测试环境使用 SQLite 内存库，生产建议使用 MySQL/PostgreSQL 并通过迁移升级。

@@ -1,0 +1,254 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4><i class="bi bi-shield-check"></i> 实名认证审核</h4>
+</div>
+
+<!-- 状态统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-0">待审核</h6>
+                    <h3 class="mb-0">{{ stats.pending }}</h3>
+                </div>
+                <i class="bi bi-clock-history fs-1 opacity-50"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-0">已通过</h6>
+                    <h3 class="mb-0">{{ stats.approved }}</h3>
+                </div>
+                <i class="bi bi-check-circle fs-1 opacity-50"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-danger text-white">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-0">已拒绝</h6>
+                    <h3 class="mb-0">{{ stats.rejected }}</h3>
+                </div>
+                <i class="bi bi-x-circle fs-1 opacity-50"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 筛选 -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="btn-group">
+            <a href="{{ url_for('admin.verifications', status='pending') }}"
+               class="btn {{ 'btn-primary' if status == 'pending' else 'btn-outline-primary' }}">
+                待审核 ({{ stats.pending }})
+            </a>
+            <a href="{{ url_for('admin.verifications', status='approved') }}"
+               class="btn {{ 'btn-primary' if status == 'approved' else 'btn-outline-primary' }}">
+                已通过
+            </a>
+            <a href="{{ url_for('admin.verifications', status='rejected') }}"
+               class="btn {{ 'btn-primary' if status == 'rejected' else 'btn-outline-primary' }}">
+                已拒绝
+            </a>
+            <a href="{{ url_for('admin.verifications', status='all') }}"
+               class="btn {{ 'btn-primary' if status == 'all' else 'btn-outline-primary' }}">
+                全部
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- 列表 -->
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>用户</th>
+                    <th>真实姓名</th>
+                    <th>身份证号</th>
+                    <th>提交时间</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <img src="{{ user.avatar_url }}" class="rounded-circle me-2" width="40" height="40">
+                            <div>
+                                <div>{{ user.username }}</div>
+                                <small class="text-muted">{{ user.email }}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ user.real_name }}</td>
+                    <td>{{ user.masked_id_card }}</td>
+                    <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        {% if user.real_verify_status == 'pending' %}
+                        <span class="badge bg-warning">待审核</span>
+                        {% elif user.real_verify_status == 'approved' %}
+                        <span class="badge bg-success">已通过</span>
+                        {% elif user.real_verify_status == 'rejected' %}
+                        <span class="badge bg-danger">已拒绝</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('admin.verification_detail', id=user.id) }}"
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-eye"></i> 查看
+                        </a>
+                        {% if user.real_verify_status == 'pending' %}
+                        <button class="btn btn-sm btn-success" onclick="approveVerification({{ user.id }})">
+                            <i class="bi bi-check"></i> 通过
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="showRejectModal({{ user.id }})">
+                            <i class="bi bi-x"></i> 拒绝
+                        </button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                        暂无数据
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 分页 -->
+{% if pagination.pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if pagination.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('admin.verifications', page=pagination.prev_num, status=status) }}">上一页</a>
+        </li>
+        {% endif %}
+        {% for page in pagination.iter_pages() %}
+            {% if page %}
+            <li class="page-item {{ 'active' if page == pagination.page }}">
+                <a class="page-link" href="{{ url_for('admin.verifications', page=page, status=status) }}">{{ page }}</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('admin.verifications', page=pagination.next_num, status=status) }}">下一页</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+<!-- 拒绝原因模态框 -->
+<div class="modal fade" id="rejectModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">拒绝实名认证</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="rejectUserId">
+                <div class="mb-3">
+                    <label class="form-label">拒绝原因</label>
+                    <select class="form-select mb-2" id="rejectReasonSelect" onchange="updateRejectReason()">
+                        <option value="身份证照片不清晰">身份证照片不清晰</option>
+                        <option value="身份证信息与填写不符">身份证信息与填写不符</option>
+                        <option value="身份证已过期">身份证已过期</option>
+                        <option value="疑似使用他人身份证">疑似使用他人身份证</option>
+                        <option value="other">其他原因</option>
+                    </select>
+                    <textarea class="form-control" id="rejectReason" rows="3" placeholder="请输入拒绝原因">身份证照片不清晰</textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" onclick="rejectVerification()">确认拒绝</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function approveVerification(userId) {
+    if (!confirm('确定通过该用户的实名认证吗？')) return;
+
+    fetch(`/admin/verifications/${userId}/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    });
+}
+
+function showRejectModal(userId) {
+    document.getElementById('rejectUserId').value = userId;
+    new bootstrap.Modal(document.getElementById('rejectModal')).show();
+}
+
+function updateRejectReason() {
+    const select = document.getElementById('rejectReasonSelect');
+    const textarea = document.getElementById('rejectReason');
+    if (select.value !== 'other') {
+        textarea.value = select.value;
+    } else {
+        textarea.value = '';
+        textarea.focus();
+    }
+}
+
+function rejectVerification() {
+    const userId = document.getElementById('rejectUserId').value;
+    const reason = document.getElementById('rejectReason').value;
+
+    if (!reason.trim()) {
+        alert('请输入拒绝原因');
+        return;
+    }
+
+    fetch(`/admin/verifications/${userId}/reject`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reason })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    });
+}
+</script>
+{% endblock %}

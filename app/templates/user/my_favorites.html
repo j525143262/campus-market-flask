@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}我的收藏 - 校园二手交易平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h4 class="mb-4"><i class="bi bi-heart"></i> 我的收藏</h4>
+
+    <div class="row g-4">
+        {% for favorite in favorites %}
+        <div class="col-6 col-md-4 col-lg-3">
+            {% set product = favorite.product %}
+            {% include 'product/_card.html' %}
+        </div>
+        {% else %}
+        <div class="col-12 text-center py-5">
+            <i class="bi bi-heart display-1 text-muted"></i>
+            <p class="text-muted mt-3">暂无收藏的商品</p>
+            <a href="{{ url_for('product.list') }}" class="btn btn-primary">去逛逛</a>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if pagination.pages > 1 %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% for page in pagination.iter_pages() %}
+                {% if page %}
+                <li class="page-item {{ 'active' if page == pagination.page }}">
+                    <a class="page-link" href="?page={{ page }}">{{ page }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

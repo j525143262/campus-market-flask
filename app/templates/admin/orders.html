@@ -1,0 +1,253 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}订单管理 - 管理后台{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4><i class="bi bi-receipt"></i> 订单管理</h4>
+    <form class="d-flex" method="get">
+        <select name="status" class="form-select" style="width: auto;" onchange="this.form.submit()">
+            <option value="">全部状态</option>
+            <option value="pending" {{ 'selected' if status == 'pending' }}>待付款</option>
+            <option value="paid" {{ 'selected' if status == 'paid' }}>已付款</option>
+            <option value="shipped" {{ 'selected' if status == 'shipped' }}>已发货</option>
+            <option value="completed" {{ 'selected' if status == 'completed' }}>已完成</option>
+            <option value="cancelled" {{ 'selected' if status == 'cancelled' }}>已取消</option>
+            <option value="refunded" {{ 'selected' if status == 'refunded' }}>已退款</option>
+        </select>
+    </form>
+</div>
+
+<!-- 订单统计 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-2">
+        <div class="card bg-light">
+            <div class="card-body text-center py-2">
+                <small class="text-muted">待付款</small>
+                <h5 class="mb-0 text-warning">{{ orders | selectattr('status', 'equalto', 'pending') | list | length }}</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card bg-light">
+            <div class="card-body text-center py-2">
+                <small class="text-muted">已付款</small>
+                <h5 class="mb-0 text-info">{{ orders | selectattr('status', 'equalto', 'paid') | list | length }}</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card bg-light">
+            <div class="card-body text-center py-2">
+                <small class="text-muted">已完成</small>
+                <h5 class="mb-0 text-success">{{ orders | selectattr('status', 'equalto', 'completed') | list | length }}</h5>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>订单号</th>
+                    <th>商品</th>
+                    <th>金额</th>
+                    <th>买家</th>
+                    <th>卖家</th>
+                    <th>支付方式</th>
+                    <th>创建时间</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td>
+                        <code>{{ order.order_no }}</code>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <img src="{{ order.product.cover_image }}" class="me-2 rounded" width="40" height="40" style="object-fit: cover;">
+                            <span class="text-truncate" style="max-width: 150px;">{{ order.product.title }}</span>
+                        </div>
+                    </td>
+                    <td class="text-danger fw-bold">¥{{ order.amount }}</td>
+                    <td>{{ order.buyer.username }}</td>
+                    <td>{{ order.seller.username }}</td>
+                    <td>
+                        {% if order.pay_method == 'wechat' %}
+                        <span class="text-success"><i class="bi bi-wechat"></i> 微信</span>
+                        {% elif order.pay_method == 'alipay' %}
+                        <span class="text-primary"><i class="bi bi-alipay"></i> 支付宝</span>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        {% if order.status == 'pending' %}
+                        <span class="badge bg-warning text-dark">待付款</span>
+                        {% elif order.status == 'paid' %}
+                        <span class="badge bg-info">已付款</span>
+                        {% elif order.status == 'shipped' %}
+                        <span class="badge bg-primary">已发货</span>
+                        {% elif order.status == 'completed' %}
+                        <span class="badge bg-success">已完成</span>
+                        {% elif order.status == 'cancelled' %}
+                        <span class="badge bg-secondary">已取消</span>
+                        {% elif order.status == 'refunded' %}
+                        <span class="badge bg-danger">已退款</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-secondary" onclick="viewOrder({{ order.id }})" title="查看详情">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            {% if order.status == 'paid' %}
+                            <button type="button" class="btn btn-outline-danger" onclick="refundOrder({{ order.id }})" title="退款">
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center py-4 text-muted">暂无订单数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if pagination.pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if pagination.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="?status={{ status }}&page={{ pagination.prev_num }}">上一页</a>
+        </li>
+        {% endif %}
+        {% for page in pagination.iter_pages() %}
+            {% if page %}
+            <li class="page-item {{ 'active' if page == pagination.page }}">
+                <a class="page-link" href="?status={{ status }}&page={{ page }}">{{ page }}</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?status={{ status }}&page={{ pagination.next_num }}">下一页</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+<!-- 订单详情模态框 -->
+<div class="modal fade" id="orderModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">订单详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="orderModalBody">
+                加载中...
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, function(ch) {
+        return ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[ch];
+    });
+}
+
+function viewOrder(orderId) {
+    const modalEl = document.getElementById('orderModal');
+    const bodyEl = document.getElementById('orderModalBody');
+
+    bodyEl.textContent = '加载中...';
+    new bootstrap.Modal(modalEl).show();
+
+    fetch(`/admin/orders/${orderId}/detail`)
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success) throw new Error(data.message || '加载失败');
+            const o = data.order;
+            const productTitle = o.product ? escapeHtml(o.product.title) : '-';
+            const cover = o.product ? escapeHtml(o.product.cover_image) : '';
+
+            bodyEl.innerHTML = `
+                <div class="d-flex align-items-center mb-3">
+                    ${cover ? `<img src="${cover}" class="me-3 rounded" width="60" height="60" style="object-fit: cover;">` : ''}
+                    <div class="flex-grow-1">
+                        <div class="fw-bold">${productTitle}</div>
+                        <div class="text-muted small">订单号：<code>${escapeHtml(o.order_no)}</code></div>
+                    </div>
+                    <div class="text-end">
+                        <div class="text-danger fw-bold">￥${escapeHtml(o.amount)}</div>
+                        <div class="text-muted small">${escapeHtml(o.status_text || o.status)}</div>
+                    </div>
+                </div>
+
+                <table class="table table-sm">
+                    <tr><td class="text-muted" width="110">买家</td><td>${o.buyer ? escapeHtml(o.buyer.username) : '-'}</td></tr>
+                    <tr><td class="text-muted">卖家</td><td>${o.seller ? escapeHtml(o.seller.username) : '-'}</td></tr>
+                    <tr><td class="text-muted">支付方式</td><td>${escapeHtml(o.pay_method || '-')}</td></tr>
+                    <tr><td class="text-muted">支付时间</td><td>${escapeHtml(o.pay_time || '-')}</td></tr>
+                    <tr><td class="text-muted">创建时间</td><td>${escapeHtml(o.created_at || '-')}</td></tr>
+                    <tr><td class="text-muted">联系电话</td><td>${escapeHtml(o.buyer_phone || '-')}</td></tr>
+                    <tr><td class="text-muted">收货地址</td><td>${escapeHtml(o.buyer_address || '-')}</td></tr>
+                    <tr><td class="text-muted">买家留言</td><td>${escapeHtml(o.remark || '-')}</td></tr>
+                </table>
+            `;
+        })
+        .catch(err => {
+            bodyEl.textContent = '加载失败：' + (err && err.message ? err.message : String(err));
+        });
+}
+
+function refundOrder(orderId) {
+    if (!confirm('确定要为该订单退款吗？此操作不可撤销！')) return;
+
+    fetch(`/admin/orders/${orderId}/refund`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message || '操作失败');
+        }
+    })
+    .catch(error => {
+        alert('操作失败：' + error);
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0d6efd">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="description" content="校园二手交易平台 - 买卖闲置物品的好去处">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}校园二手交易平台{% endblock %}</title>
+
+    <!-- Bootstrap 5 CSS (本地) -->
+    <link href="{{ url_for('static', filename='css/vendor/bootstrap.min.css') }}" rel="stylesheet">
+    <!-- Bootstrap Icons (本地) -->
+    <link href="{{ url_for('static', filename='css/vendor/bootstrap-icons.min.css') }}" rel="stylesheet">
+    <!-- 自定义 CSS -->
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{{ url_for('main.index') }}">
+                <i class="bi bi-shop"></i> 校园二手
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <!-- 搜索框 -->
+                <form class="d-flex mx-auto" action="{{ url_for('main.search') }}" method="get" style="max-width: 400px;">
+                    <div class="input-group">
+                        <input type="text" class="form-control" name="q" placeholder="搜索商品..."
+                               value="{{ request.args.get('q', '') }}">
+                        <button class="btn btn-light" type="submit">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- 导航链接 -->
+                <ul class="navbar-nav ms-auto">
+                    {% if current_user.is_authenticated %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('product.publish') }}">
+                                <i class="bi bi-plus-circle"></i> 发布
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link position-relative" href="{{ url_for('message.index') }}">
+                                <i class="bi bi-chat-dots"></i> 私信
+                                <span id="unread-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">
+                                    0
+                                </span>
+                            </a>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                                <img src="{{ current_user.avatar_url }}" class="rounded-circle" width="24" height="24" alt="头像">
+                                {{ current_user.username }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{{ url_for('user.profile') }}">
+                                    <i class="bi bi-person"></i> 个人中心
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('user.my_products') }}">
+                                    <i class="bi bi-box"></i> 我的发布
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('user.my_favorites') }}">
+                                    <i class="bi bi-heart"></i> 我的收藏
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('user.my_orders') }}">
+                                    <i class="bi bi-receipt"></i> 我的订单
+                                </a></li>
+                                {% if current_user.is_admin %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('admin.dashboard') }}">
+                                    <i class="bi bi-gear"></i> 管理后台
+                                </a></li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                    <i class="bi bi-box-arrow-right"></i> 退出登录
+                                </a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.login') }}">登录</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.register') }}">注册</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash 消息 -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container mt-3">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- 主内容区 -->
+    <main class="py-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- 移动端底部导航 -->
+    <nav class="mobile-nav d-md-none">
+        <ul class="mobile-nav-items">
+            <li class="mobile-nav-item">
+                <a href="{{ url_for('main.index') }}" class="{{ 'active' if request.endpoint == 'main.index' else '' }}">
+                    <i class="bi bi-house"></i>
+                    <span>首页</span>
+                </a>
+            </li>
+            <li class="mobile-nav-item">
+                <a href="{{ url_for('product.list') }}" class="{{ 'active' if request.endpoint == 'product.list' else '' }}">
+                    <i class="bi bi-grid"></i>
+                    <span>分类</span>
+                </a>
+            </li>
+            {% if current_user.is_authenticated %}
+            <li class="mobile-nav-item publish-btn">
+                <a href="{{ url_for('product.publish') }}">
+                    <i class="bi bi-plus-lg"></i>
+                    <span>发布</span>
+                </a>
+            </li>
+            <li class="mobile-nav-item">
+                <a href="{{ url_for('message.index') }}" class="{{ 'active' if request.endpoint and 'message' in request.endpoint else '' }}">
+                    <span class="nav-icon-wrapper">
+                        <i class="bi bi-chat-dots"></i>
+                        <span id="mobile-unread-badge" class="badge rounded-pill bg-danger d-none">0</span>
+                    </span>
+                    <span>消息</span>
+                </a>
+            </li>
+            <li class="mobile-nav-item">
+                <a href="{{ url_for('user.profile') }}" class="{{ 'active' if request.endpoint and 'user' in request.endpoint else '' }}">
+                    <i class="bi bi-person"></i>
+                    <span>我的</span>
+                </a>
+            </li>
+            {% else %}
+            <li class="mobile-nav-item">
+                <a href="{{ url_for('auth.login') }}">
+                    <i class="bi bi-box-arrow-in-right"></i>
+                    <span>登录</span>
+                </a>
+            </li>
+            <li class="mobile-nav-item">
+                <a href="{{ url_for('auth.register') }}">
+                    <i class="bi bi-person-plus"></i>
+                    <span>注册</span>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-light py-4 mt-auto">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <h5><i class="bi bi-shop"></i> 校园二手交易平台</h5>
+                    <p class="text-muted">让闲置物品流动起来，让校园生活更美好</p>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <h5>快速链接</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="{{ url_for('main.index') }}" class="text-muted text-decoration-none">首页</a></li>
+                        <li><a href="{{ url_for('product.list') }}" class="text-muted text-decoration-none">全部商品</a></li>
+                        <li><a href="{{ url_for('main.about') }}" class="text-muted text-decoration-none">关于我们</a></li>
+                        <li><a href="{{ url_for('main.contact') }}" class="text-muted text-decoration-none">联系我们</a></li>
+                        <li><a href="{{ url_for('main.terms') }}" class="text-muted text-decoration-none">服务条款</a></li>
+                        <li><a href="{{ url_for('main.privacy') }}" class="text-muted text-decoration-none">隐私政策</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <h5>商品分类</h5>
+                    <ul class="list-unstyled">
+                        {% for cat in nav_categories[:5] %}
+                        <li><a href="{{ url_for('product.list', category_id=cat.id) }}" class="text-muted text-decoration-none">{{ cat.name }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            <hr class="border-secondary">
+            <div class="text-center text-muted">
+                <p class="mb-0">&copy; 2024 校园二手交易平台. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS (本地) -->
+    <script src="{{ url_for('static', filename='js/vendor/bootstrap.bundle.min.js') }}"></script>
+    <!-- Socket.IO (本地) -->
+    <script src="{{ url_for('static', filename='js/vendor/socket.io.min.js') }}"></script>
+    <!-- 自定义 JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+    {% if current_user.is_authenticated %}
+    <script>
+        // 初始化 WebSocket
+        const socket = io();
+
+        socket.on('connect', function() {
+            console.log('WebSocket connected');
+        });
+
+        socket.on('unread_count', function(data) {
+            updateUnreadBadge(data.count);
+        });
+
+        socket.on('new_message', function(data) {
+            // 显示通知
+            if (data.sender_id !== {{ current_user.id }}) {
+                showNotification('新消息', data.sender_name + ': ' + data.content);
+            }
+        });
+
+        function updateUnreadBadge(count) {
+            const badge = document.getElementById('unread-badge');
+            const mobileBadge = document.getElementById('mobile-unread-badge');
+            const countText = count > 99 ? '99+' : count;
+
+            if (count > 0) {
+                badge.textContent = countText;
+                badge.classList.remove('d-none');
+                if (mobileBadge) {
+                    mobileBadge.textContent = countText;
+                    mobileBadge.classList.remove('d-none');
+                }
+            } else {
+                badge.classList.add('d-none');
+                if (mobileBadge) {
+                    mobileBadge.classList.add('d-none');
+                }
+            }
+        }
+
+        // 获取初始未读数
+        fetch('/message/unread-count')
+            .then(res => res.json())
+            .then(data => updateUnreadBadge(data.count));
+    </script>
+    {% endif %}
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

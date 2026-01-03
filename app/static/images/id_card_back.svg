@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="126" viewBox="0 0 200 126">
+  <rect width="200" height="126" fill="#f0f0f0" rx="8"/>
+  <rect x="20" y="30" width="160" height="10" fill="#ddd" rx="2"/>
+  <rect x="20" y="50" width="160" height="30" fill="#ddd" rx="4"/>
+  <text x="100" y="70" font-family="Arial" font-size="10" fill="#999" text-anchor="middle">国徽</text>
+  <rect x="20" y="90" width="120" height="6" fill="#ddd" rx="2"/>
+  <text x="100" y="115" font-family="Arial" font-size="10" fill="#999" text-anchor="middle">身份证背面</text>
+</svg>

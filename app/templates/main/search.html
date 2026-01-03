@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block title %}搜索结果 - 校园二手交易平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <!-- 筛选侧边栏 -->
+        <div class="col-lg-3 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-funnel"></i> 筛选条件
+                </div>
+                <div class="card-body">
+                    <form action="{{ url_for('main.search') }}" method="get">
+                        <input type="hidden" name="q" value="{{ keyword }}">
+
+                        <!-- 分类 -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">商品分类</label>
+                            <select name="category" class="form-select">
+                                <option value="">全部分类</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}" {{ 'selected' if cat.id == category_id }}>
+                                    {{ cat.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- 价格区间 -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">价格区间</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="number" name="min_price" class="form-control"
+                                           placeholder="最低" value="{{ min_price or '' }}" min="0" step="0.01">
+                                </div>
+                                <div class="col-6">
+                                    <input type="number" name="max_price" class="form-control"
+                                           placeholder="最高" value="{{ max_price or '' }}" min="0" step="0.01">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 新旧程度 -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">新旧程度</label>
+                            <select name="condition" class="form-select">
+                                <option value="">全部</option>
+                                <option value="new" {{ 'selected' if condition == 'new' }}>全新</option>
+                                <option value="almost_new" {{ 'selected' if condition == 'almost_new' }}>几乎全新</option>
+                                <option value="good" {{ 'selected' if condition == 'good' }}>轻微使用痕迹</option>
+                                <option value="fair" {{ 'selected' if condition == 'fair' }}>有使用痕迹</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search"></i> 筛选
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- 商品列表 -->
+        <div class="col-lg-9">
+            <!-- 搜索结果头部 -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">
+                    {% if keyword %}
+                    搜索 "{{ keyword }}" 的结果
+                    {% else %}
+                    全部商品
+                    {% endif %}
+                    <small class="text-muted">({{ pagination.total }} 件)</small>
+                </h5>
+                <div class="btn-group">
+                    <a href="{{ url_for('main.search', q=keyword, category=category_id, sort='newest') }}"
+                       class="btn btn-sm {{ 'btn-primary' if sort == 'newest' else 'btn-outline-secondary' }}">最新</a>
+                    <a href="{{ url_for('main.search', q=keyword, category=category_id, sort='price_asc') }}"
+                       class="btn btn-sm {{ 'btn-primary' if sort == 'price_asc' else 'btn-outline-secondary' }}">价格↑</a>
+                    <a href="{{ url_for('main.search', q=keyword, category=category_id, sort='price_desc') }}"
+                       class="btn btn-sm {{ 'btn-primary' if sort == 'price_desc' else 'btn-outline-secondary' }}">价格↓</a>
+                    <a href="{{ url_for('main.search', q=keyword, category=category_id, sort='popular') }}"
+                       class="btn btn-sm {{ 'btn-primary' if sort == 'popular' else 'btn-outline-secondary' }}">热门</a>
+                </div>
+            </div>
+
+            <!-- 商品网格 -->
+            <div class="row g-4">
+                {% for product in products %}
+                <div class="col-6 col-md-4">
+                    {% include 'product/_card.html' %}
+                </div>
+                {% else %}
+                <div class="col-12 text-center py-5">
+                    <i class="bi bi-inbox display-1 text-muted"></i>
+                    <p class="text-muted mt-3">没有找到相关商品</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- 分页 -->
+            {% if pagination.pages > 1 %}
+            <nav class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('main.search', q=keyword, category=category_id, sort=sort, page=pagination.prev_num) }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for page in pagination.iter_pages() %}
+                        {% if page %}
+                        <li class="page-item {{ 'active' if page == pagination.page }}">
+                            <a class="page-link" href="{{ url_for('main.search', q=keyword, category=category_id, sort=sort, page=page) }}">
+                                {{ page }}
+                            </a>
+                        </li>
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('main.search', q=keyword, category=category_id, sort=sort, page=pagination.next_num) }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

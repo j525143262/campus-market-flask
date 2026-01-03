@@ -1,0 +1,215 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}举报管理 - 管理后台{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4><i class="bi bi-flag"></i> 举报管理</h4>
+    <form class="d-flex" method="get">
+        <select name="status" class="form-select" style="width: auto;" onchange="this.form.submit()">
+            <option value="">全部状态</option>
+            <option value="pending" {{ 'selected' if status == 'pending' }}>待处理</option>
+            <option value="processed" {{ 'selected' if status == 'processed' }}>已处理</option>
+            <option value="rejected" {{ 'selected' if status == 'rejected' }}>已驳回</option>
+        </select>
+    </form>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>举报商品</th>
+                    <th>举报人</th>
+                    <th>举报原因</th>
+                    <th>举报时间</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for report in reports %}
+                <tr>
+                    <td>{{ report.id }}</td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <img src="{{ report.product.cover_image }}" class="me-2 rounded" width="50" height="50" style="object-fit: cover;">
+                            <div>
+                                <a href="{{ url_for('product.detail', id=report.product_id) }}" target="_blank" class="text-decoration-none">
+                                    {{ report.product.title }}
+                                </a>
+                                <br>
+                                <small class="text-muted">卖家：{{ report.product.seller.username }}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ report.reporter.username }}</td>
+                    <td>
+                        {% if report.reason == 'fake' %}
+                        <span class="badge bg-warning text-dark">虚假信息</span>
+                        {% elif report.reason == 'fraud' %}
+                        <span class="badge bg-danger">欺诈</span>
+                        {% elif report.reason == 'prohibited' %}
+                        <span class="badge bg-dark">违禁品</span>
+                        {% elif report.reason == 'duplicate' %}
+                        <span class="badge bg-secondary">重复发布</span>
+                        {% elif report.reason == 'other' %}
+                        <span class="badge bg-info">其他</span>
+                        {% else %}
+                        <span class="badge bg-light text-dark">{{ report.reason }}</span>
+                        {% endif %}
+                        {% if report.description %}
+                        <br><small class="text-muted">{{ report.description[:50] }}{{ '...' if report.description|length > 50 }}</small>
+                        {% endif %}
+                    </td>
+                    <td>{{ report.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        {% if report.status.value == 'pending' or report.status == 'pending' %}
+                        <span class="badge bg-warning text-dark">待处理</span>
+                        {% elif report.status.value == 'processed' or report.status == 'processed' %}
+                        <span class="badge bg-success">已处理</span>
+                        {% elif report.status.value == 'rejected' or report.status == 'rejected' %}
+                        <span class="badge bg-secondary">已驳回</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if report.status.value == 'pending' or report.status == 'pending' %}
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-success" onclick="processReport({{ report.id }}, 'process')" title="处理">
+                                <i class="bi bi-check-lg"></i> 处理
+                            </button>
+                            <button type="button" class="btn btn-outline-danger" onclick="processReport({{ report.id }}, 'reject')" title="驳回">
+                                <i class="bi bi-x-lg"></i> 驳回
+                            </button>
+                        </div>
+                        {% else %}
+                        <small class="text-muted">
+                            {% if report.handle_result %}
+                            {{ report.handle_result }}
+                            {% endif %}
+                            <br>处理时间：{{ report.handled_at.strftime('%m-%d %H:%M') if report.handled_at else '-' }}
+                        </small>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">暂无举报数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if pagination.pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if pagination.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="?status={{ status }}&page={{ pagination.prev_num }}">上一页</a>
+        </li>
+        {% endif %}
+        {% for page in pagination.iter_pages() %}
+            {% if page %}
+            <li class="page-item {{ 'active' if page == pagination.page }}">
+                <a class="page-link" href="?status={{ status }}&page={{ page }}">{{ page }}</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?status={{ status }}&page={{ pagination.next_num }}">下一页</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+<!-- 处理举报模态框 -->
+<div class="modal fade" id="processReportModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="processModalTitle">处理举报</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">处理结果说明</label>
+                    <textarea id="processResult" class="form-control" rows="3" placeholder="请输入处理结果说明..."></textarea>
+                </div>
+                <div class="mb-3" id="offShelfOption" style="display: none;">
+                    <div class="form-check">
+                        <input type="checkbox" id="offShelfCheck" class="form-check-input">
+                        <label class="form-check-label" for="offShelfCheck">同时下架该商品</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="confirmProcessBtn">确认</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentReportId = null;
+let currentAction = null;
+
+function processReport(reportId, action) {
+    currentReportId = reportId;
+    currentAction = action;
+
+    if (action === 'process') {
+        document.getElementById('processModalTitle').textContent = '处理举报';
+        document.getElementById('offShelfOption').style.display = 'block';
+    } else {
+        document.getElementById('processModalTitle').textContent = '驳回举报';
+        document.getElementById('offShelfOption').style.display = 'none';
+    }
+
+    document.getElementById('processResult').value = '';
+    document.getElementById('offShelfCheck').checked = false;
+
+    new bootstrap.Modal(document.getElementById('processReportModal')).show();
+}
+
+document.getElementById('confirmProcessBtn').addEventListener('click', function() {
+    const result = document.getElementById('processResult').value;
+    const offShelf = document.getElementById('offShelfCheck').checked;
+
+    fetch(`/admin/reports/${currentReportId}/process`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({
+            action: currentAction,
+            result: result,
+            off_shelf: offShelf
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message || '操作失败');
+        }
+    })
+    .catch(error => {
+        alert('操作失败：' + error);
+    });
+});
+</script>
+{% endblock %}

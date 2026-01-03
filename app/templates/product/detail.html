@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.title }} - 校园二手交易平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+            {% if product.category %}
+            <li class="breadcrumb-item"><a href="{{ url_for('product.list', category_id=product.category_id) }}">{{ product.category.name }}</a></li>
+            {% endif %}
+            <li class="breadcrumb-item active">{{ product.title }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- 商品图片 -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div id="productCarousel" class="carousel slide" data-bs-ride="carousel">
+                    <div class="carousel-inner">
+                        {% for image in product.images %}
+                        <div class="carousel-item {{ 'active' if loop.first }}">
+                            <img src="{{ image.full_url }}" class="d-block w-100" alt="{{ product.title }}"
+                                 style="max-height: 400px; object-fit: contain;"
+                                 onerror="this.src='/static/images/default_product.png'">
+                        </div>
+                        {% else %}
+                        <div class="carousel-item active">
+                            <img src="/static/images/default_product.png" class="d-block w-100" alt="暂无图片">
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% if product.images|length > 1 %}
+                    <button class="carousel-control-prev" type="button" data-bs-target="#productCarousel" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon"></span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#productCarousel" data-bs-slide="next">
+                        <span class="carousel-control-next-icon"></span>
+                    </button>
+                    {% endif %}
+                </div>
+                <!-- 缩略图 -->
+                {% if product.images|length > 1 %}
+                <div class="card-body">
+                    <div class="d-flex gap-2 overflow-auto">
+                        {% for image in product.images %}
+                        <img src="{{ image.full_url }}" class="img-thumbnail cursor-pointer" width="60" height="60"
+                             onclick="setActiveSlide({{ loop.index0 }})"
+                             style="object-fit: cover; cursor: pointer;">
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 商品信息 -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="card-title">{{ product.title }}</h4>
+
+                    <div class="d-flex align-items-baseline mb-3">
+                        <span class="text-danger fs-3 fw-bold me-2">¥{{ product.price }}</span>
+                        {% if product.original_price %}
+                        <span class="text-muted text-decoration-line-through">原价 ¥{{ product.original_price }}</span>
+                        {% endif %}
+                    </div>
+
+                    <table class="table table-borderless mb-3">
+                        <tr>
+                            <td class="text-muted" width="100">新旧程度</td>
+                            <td><span class="badge bg-secondary">{{ product.condition_text }}</span></td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">商品分类</td>
+                            <td>{{ product.category.name if product.category else '未分类' }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">发布时间</td>
+                            <td>{{ product.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">浏览次数</td>
+                            <td>{{ product.view_count }} 次</td>
+                        </tr>
+                        {% if product.location %}
+                        <tr>
+                            <td class="text-muted">交易地点</td>
+                            <td>{{ product.location }}</td>
+                        </tr>
+                        {% endif %}
+                    </table>
+
+                    {% if product.status == 'on_sale' %}
+                    <div class="d-grid gap-2">
+                        {% if current_user.is_authenticated and current_user.id != product.user_id %}
+                        <a href="{{ url_for('message.chat', user_id=product.user_id, product_id=product.id) }}"
+                           class="btn btn-primary btn-lg">
+                            <i class="bi bi-chat-dots"></i> 联系卖家
+                        </a>
+                        <a href="{{ url_for('order.create', product_id=product.id) }}" class="btn btn-success btn-lg">
+                            <i class="bi bi-bag-check"></i> 立即购买
+                        </a>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-outline-danger flex-fill" onclick="toggleFavorite({{ product.id }})"
+                                    id="favorite-btn">
+                                <i class="bi {{ 'bi-heart-fill' if is_favorited else 'bi-heart' }}"></i>
+                                <span>{{ '已收藏' if is_favorited else '收藏' }}</span>
+                                (<span id="favorite-count">{{ product.favorite_count }}</span>)
+                            </button>
+                            <a href="{{ url_for('product.report', id=product.id) }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-flag"></i> 举报
+                            </a>
+                        </div>
+                        {% elif not current_user.is_authenticated %}
+                        <a href="{{ url_for('auth.login', next=request.url) }}" class="btn btn-primary btn-lg">
+                            登录后联系卖家
+                        </a>
+                        <a href="{{ url_for('auth.login', next=request.url) }}" class="btn btn-success btn-lg">
+                            登录后购买
+                        </a>
+                        {% else %}
+                        <a href="{{ url_for('product.edit', id=product.id) }}" class="btn btn-primary btn-lg">
+                            <i class="bi bi-pencil"></i> 编辑商品
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <div class="alert alert-secondary text-center">
+                        <i class="bi bi-info-circle"></i> 该商品{{ product.status_text }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 卖家信息 -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <a href="{{ url_for('user.public_profile', id=product.seller.id) }}">
+                            <img src="{{ product.seller.avatar_url }}" class="rounded-circle me-3"
+                                 width="50" height="50" alt="卖家头像">
+                        </a>
+                        <div>
+                            <h6 class="mb-0">
+                                <a href="{{ url_for('user.public_profile', id=product.seller.id) }}"
+                                   class="text-decoration-none">
+                                    {{ product.seller.username }}
+                                </a>
+                            </h6>
+                            <small class="text-muted">
+                                发布了 {{ product.seller.products.count() }} 件商品
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 商品描述 -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <i class="bi bi-file-text"></i> 商品描述
+        </div>
+        <div class="card-body">
+            {% if product.description %}
+            <p class="mb-0" style="white-space: pre-line;">{{ product.description }}</p>
+            {% else %}
+            <p class="text-muted mb-0">暂无描述</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 相关推荐 -->
+    {% if related_products %}
+    <div class="mt-4">
+        <h5><i class="bi bi-grid"></i> 相关推荐</h5>
+        <div class="row g-4">
+            {% for product in related_products %}
+            <div class="col-6 col-md-3">
+                {% include 'product/_card.html' %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setActiveSlide(index) {
+    const carousel = new bootstrap.Carousel(document.getElementById('productCarousel'));
+    carousel.to(index);
+}
+
+function toggleFavorite(productId) {
+    fetch(`/product/favorite/${productId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+        }
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            const btn = document.getElementById('favorite-btn');
+            const icon = btn.querySelector('i');
+            const text = btn.querySelector('span');
+            const count = document.getElementById('favorite-count');
+
+            if (data.is_favorited) {
+                icon.className = 'bi bi-heart-fill';
+                text.textContent = '已收藏';
+            } else {
+                icon.className = 'bi bi-heart';
+                text.textContent = '收藏';
+            }
+            count.textContent = data.favorite_count;
+        }
+    });
+}
+</script>
+{% endblock %}

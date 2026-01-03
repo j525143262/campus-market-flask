@@ -1,0 +1,130 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}管理后台 - 校园二手交易平台{% endblock %}
+
+{% block admin_content %}
+<h4 class="mb-4">控制台</h4>
+
+<!-- 统计卡片 -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h6 class="card-title">用户总数</h6>
+                <h2>{{ stats.user_count }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h6 class="card-title">商品总数</h6>
+                <h2>{{ stats.product_count }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h6 class="card-title">订单总数</h6>
+                <h2>{{ stats.order_count }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <h6 class="card-title">今日订单</h6>
+                <h2>{{ stats.today_orders }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- 订单趋势 -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> 近7天订单趋势
+            </div>
+            <div class="card-body">
+                <canvas id="orderChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 待处理事项 -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bell"></i> 待处理事项
+            </div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between">
+                    <a href="{{ url_for('admin.reports', status='pending') }}" class="text-decoration-none">待处理举报</a>
+                    <span class="badge bg-danger">{{ pending.reports }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <a href="{{ url_for('admin.products', status='pending') }}" class="text-decoration-none">待审核商品</a>
+                    <span class="badge bg-warning text-dark">{{ pending.products }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <a href="{{ url_for('admin.verifications') }}" class="text-decoration-none">待审核实名</a>
+                    <span class="badge bg-info">{{ pending.verifications }}</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- 最新用户 -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-people"></i> 最新注册
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for user in recent_users %}
+                <li class="list-group-item d-flex align-items-center">
+                    <img src="{{ user.avatar_url }}" class="rounded-circle me-2" width="32" height="32">
+                    <div>
+                        <strong>{{ user.username }}</strong>
+                        <br><small class="text-muted">{{ user.created_at.strftime('%m-%d %H:%M') }}</small>
+                    </div>
+                </li>
+                {% else %}
+                <li class="list-group-item text-muted text-center">暂无用户</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/vendor/chart.min.js') }}"></script>
+<script>
+const ctx = document.getElementById('orderChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: [{% for item in order_trend %}'{{ item.date }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+        datasets: [{
+            label: '订单数',
+            data: [{% for item in order_trend %}{{ item.count }}{% if not loop.last %}, {% endif %}{% endfor %}],
+            borderColor: '#0d6efd',
+            backgroundColor: 'rgba(13, 110, 253, 0.1)',
+            fill: true,
+            tension: 0.4
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: { beginAtZero: true }
+        }
+    }
+});
+</script>
+{% endblock %}
